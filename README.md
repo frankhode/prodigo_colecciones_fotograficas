@@ -23,3 +23,7 @@ Para probar localmente ejecutar `python -m http.server 8000` dentro de esta carp
 La portada reúne todas las colecciones del registro `data/index.json` del repositorio de datos `frankhode/prodigo-catalogador`. El selector permite ver una sola. Los enlaces `?coleccion=<id>` abren una colección específica; `?demo=1` conserva la muestra histórica de Bixio. El catalogador permite crear colecciones independientes, cada una con sus fichas, firmas e imágenes.
 
 El código usa rutas relativas, por lo que admite renombrar este repositorio a `prodigo_colecciones_fotograficas`. El repositorio de datos no debe renombrarse: es independiente del nombre público del sitio. Tras renombrar, las direcciones serán `https://frankhode.github.io/prodigo_colecciones_fotograficas/` y su subcarpeta `catalogador/`. GitHub Pages no redirige automáticamente la dirección antigua.
+
+## Catálogo compartido en Supabase
+
+El visor lee las colecciones publicadas mediante `photo-source.js`, en el mismo proyecto Supabase que Inventario. Los enlaces de imágenes admiten las vistas antiguas de GitHub y las nuevas de Supabase. Antes de activar el nuevo catalogador se ejecuta el instalador de `prodigo-catalogador/supabase/202612110001_photographs.sql`. La ruta antigua `catalogador/` redirige al catalogador vigente.
