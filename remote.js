@@ -1,26 +1,24 @@
 'use strict';
-// Lectura pública del repositorio del catalogador. No usa tokens.
+// Lectura pública de Supabase, con respaldo JSON durante la activación.
 window.BixioRemote=(()=>{
- const ROOT='https://raw.githubusercontent.com/frankhode/prodigo-catalogador/main/';
+ const source=PhotoCatalogSource.create();
  let current='all',lastVersion=null,reading=false,registry=null,retryTimer=null;
  const status=$('import-status'),select=$('live-collection');
- function safeMedia(path){return typeof path==='string'&&/^media\/[a-z0-9-]+\/[a-f0-9]+-[a-f0-9]+(?:-thumb)?\.(webp|jpg)$/.test(path)?ROOT+path:BixioFormat.blank;}
- async function json(path,key){const response=await fetch(ROOT+path+'?v='+encodeURIComponent(key)+'&fresh='+Date.now(),{cache:'no-store'});if(!response.ok)throw Error('No se pudo actualizar el catálogo online.');return response.json();}
+ function safeMedia(path){return PhotoCatalogSource.mediaURL(path)||BixioFormat.blank;}
  function options(index){const before=select.value;select.replaceChildren(new Option('Todas las colecciones','all'));for(const c of index.collections)select.add(new Option(c.name,c.id));select.value=current||before||'all';}
  async function update(force=false){
   if(!current||reading)return;if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}reading=true;const requested=current;
   try{
-   registry=await json('data/index.json',Date.now());if(current!==requested)return;options(registry);
+   registry=await source.list();if(current!==requested)return;options(registry);
    const selected=requested==='all'?registry.collections:registry.collections.filter(c=>c.id===requested);
    if(!selected.length&&requested!=='all')throw Error('Colección inexistente.');
    const signature=JSON.stringify(selected.map(c=>[c.id,c.name,c.version]));
    if(!force&&signature===lastVersion)return;
    const results=await Promise.all(selected.map(async meta=>{
-    if(!/^data\/collections\/[a-z0-9-]+\.json$/.test(meta.path))throw Error('Ruta de colección inválida.');
-    const source=await json(meta.path,meta.version);
-    if(source.version!==meta.version){const error=Error('GitHub está propagando el último guardado. Se reintentará automáticamente.');error.retry=true;throw error;}
-    const ready=Object.fromEntries(Object.entries(source.images).filter(([,image])=>!image.excluded&&image.status==='done'&&image.media?.src&&image.media?.thumb));
-    const result=Object.keys(ready).length?BixioFormat.convert({...source,images:ready},source.images):{items:[],facets:{}};
+    const document=await source.open(meta.id);
+    if(document.version!==meta.version){const error=Error('El catálogo cambió durante la lectura. Se reintentará automáticamente.');error.retry=true;throw error;}
+    const ready=Object.fromEntries(Object.entries(document.images).filter(([,image])=>!image.excluded&&image.status==='done'&&image.media?.src&&image.media?.thumb));
+    const result=Object.keys(ready).length?BixioFormat.convert({...document,images:ready},document.images):{items:[],facets:{}};
     const key=id=>meta.id+'::'+id;
     // Las firmas son autoridades de cada colección; sus códigos pueden repetirse.
     if(result.facets.marca)result.facets.marca=result.facets.marca.map(([id,label])=>[key(id),label+' · '+meta.name]);
